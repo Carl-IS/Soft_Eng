@@ -12,15 +12,20 @@
         <input type="text" placeholder="Search Tracking Number" v-model="search" />
 
         <div class="controls-right">
-          <div class="date-filter">
-            <div v-if="selectedRangeText" class="date-range-box">
-              <span>{{ selectedRangeText }}</span>
-              <button class="clear-btn" @click="clearDateFilter">X</button>
+          <div class="date-range-filter" ref="dateFilterContainer">
+            <span class="filter-label">From</span>
+            <div class="date-input-box" @click="openCalendar">
+              <span>{{ startDateText }}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </div>
 
-            <button class="btn calendar-btn" @click="openCalendar">
-              <img src="../assets/calendar.png" alt="calendar" />
-            </button>
+            <span class="filter-label">To</span>
+            <div class="date-input-box" @click="openCalendar">
+              <span>{{ endDateText }}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+
+            <button v-if="dateRange.length" class="clear-range-btn" @click.stop="clearDateFilter">X</button>
           </div>
         </div>
 
@@ -80,6 +85,7 @@ const dateRange = ref([])
 const records = ref([])
 const loading = ref(false)
 const pageError = ref('')
+const dateFilterContainer = ref(null)
 const isDownloading = ref(false)
 const meta = ref({ page: 1, pageSize: 10, total: 0, totalPages: 1 })
 const maxVisiblePages = 3
@@ -90,6 +96,16 @@ const selectedRangeText = computed(() => {
   if (dateRange.value.length !== 2) return ''
   const [start, end] = dateRange.value
   return `${start.toISOString().slice(0, 10)} - ${end.toISOString().slice(0, 10)}`
+})
+
+const startDateText = computed(() => {
+  if (!dateRange.value[0]) return 'Select Date'
+  return dateRange.value[0].toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+})
+
+const endDateText = computed(() => {
+  if (!dateRange.value[1]) return 'Select Date'
+  return dateRange.value[1].toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
 })
 
 const visiblePages = computed(() => {
@@ -181,6 +197,7 @@ onMounted(() => {
     mode: 'range',
     dateFormat: 'Y-m-d',
     clickOpens: false,
+    positionElement: dateFilterContainer.value,
     onChange(selectedDates) {
       dateRange.value = [...selectedDates]
     },
@@ -194,15 +211,71 @@ onMounted(() => {
 .page { padding: 24px; background: #f5f6f8; min-height: 100vh; }
 .card { background: white; border-radius: 10px; padding: 20px; }
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 25px; color: #000; }
+.page-header h2 { font-size: inherit; font-weight: 700; margin: 0; }
 .controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
 .controls input { width: 240px; padding: 8px 12px; border: 1px solid #000; border-radius: 4px; color: #000; background: white; }
 .controls-right { display: flex; align-items: center; gap: 8px; }
-.calendar-btn { padding: 6px 12px; font-size: 18px; border: none; background: #f5f5f5; cursor: pointer; flex-shrink: 0; border-radius: 6px; border: 1px solid #000; }
-.calendar-btn img { width: 20px; height: 20px; }
-.calendar-hidden-input { position: absolute; opacity: 0; pointer-events: none; }
-.date-filter { display: flex; align-items: center; gap: 6px; }
-.date-range-box { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid #000; border-radius: 6px; background: #f1f1f1; font-size: 13px; color: #000; }
-.clear-btn { background: transparent; border: none; font-weight: bold; cursor: pointer; font-size: 14px; color: #c50c0c; padding: 0; }
+.date-range-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+.filter-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+.date-input-box {
+  background: #ffffff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  min-width: 180px;
+  justify-content: space-between;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  transition: border-color 0.2s;
+}
+.date-input-box:hover {
+  border-color: #ff6b00;
+}
+.date-input-box span {
+  font-size: 13px;
+  color: #555;
+}
+.date-input-box svg {
+  color: #888;
+}
+.clear-range-btn {
+  background: #eee;
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 11px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.clear-range-btn:hover {
+  background: #ffdada;
+  color: #c50c0c;
+}
+.calendar-hidden-input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  border: none;
+}
 .page-message { margin-bottom: 12px; font-size: 13px; }
 .page-message.error { color: #a32900; }
 .table-state { text-align: center; color: #666; }

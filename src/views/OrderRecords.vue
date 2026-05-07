@@ -13,15 +13,20 @@
         <input type="text" placeholder="Search Tracking Number" v-model="search" />
 
         <div class="controls-right">
-          <div class="date-filter">
-            <div v-if="selectedRangeText" class="date-range-box">
-              <span>{{ selectedRangeText }}</span>
-              <button class="clear-btn" @click="clearDateFilter">X</button>
+          <div class="date-range-filter" ref="dateFilterContainer">
+            <span class="filter-label">From</span>
+            <div class="date-input-box" @click="openCalendar">
+              <span>{{ startDateText }}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </div>
 
-            <button ref="calendarBtn" class="btn calendar-btn" @click="openCalendar">
-              <img src="../assets/calendar.png" alt="calendar" />
-            </button>
+            <span class="filter-label">To</span>
+            <div class="date-input-box" @click="openCalendar">
+              <span>{{ endDateText }}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+
+            <button v-if="dateRange.length" class="clear-range-btn" @click.stop="clearDateFilter">X</button>
             <input ref="calendarInput" type="text" class="calendar-hidden-input" />
           </div>
 
@@ -254,7 +259,7 @@ const scanInput = ref(null)
 
 const meta = ref({ page: 1, pageSize, total: 0, totalPages: 1 })
 const calendarInput = ref(null)
-const calendarBtn = ref(null)
+const dateFilterContainer = ref(null)
 const dateRange = ref([])
 let calendarInstance = null
 let filterTimer = null
@@ -292,6 +297,16 @@ const selectedRangeText = computed(() => {
   const [start, end] = dateRange.value
   const toISO = date => date.toISOString().slice(0, 10)
   return `${toISO(start)} - ${toISO(end)}`
+})
+
+const startDateText = computed(() => {
+  if (!dateRange.value[0]) return 'Select Date'
+  return dateRange.value[0].toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+})
+
+const endDateText = computed(() => {
+  if (!dateRange.value[1]) return 'Select Date'
+  return dateRange.value[1].toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
 })
 
 function formatStatus(status) {
@@ -530,7 +545,7 @@ onMounted(() => {
     mode: 'range',
     dateFormat: 'Y-m-d',
     clickOpens: false,
-    positionElement: calendarBtn.value,
+    positionElement: dateFilterContainer.value,
     position: 'auto',
     onChange(selectedDates) {
       dateRange.value = [...selectedDates]
@@ -545,30 +560,72 @@ onMounted(() => {
 .page { padding: 24px; background: #f5f6f8; min-height: 100vh; }
 .card { background: #ffffff; border-radius: 10px; padding: 20px; }
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: #000000; font-size: 25px; }
+.page-header h2 { font-size: inherit; font-weight: 700; margin: 0; }
 .header-actions { display: flex; gap: 12px; }
 .controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .controls-right { display: flex; align-items: center; gap: 8px; }
 .controls input { background: #ffffff; color: #000000; padding: 8px 12px; border-radius: 4px; border: 1px solid #000; width: 240px; }
-.calendar-btn { 
+.date-range-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+.filter-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+.date-input-box {
+  background: #ffffff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  min-width: 180px;
+  justify-content: space-between;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  transition: border-color 0.2s;
+}
+.date-input-box:hover {
+  border-color: #ff6b00;
+}
+.date-input-box span {
+  font-size: 13px;
+  color: #555;
+}
+.date-input-box svg {
+  color: #888;
+}
+.clear-range-btn {
+  background: #eee;
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 11px;
+  color: #666;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px; 
-  background: #ffffff; 
-  cursor: pointer; 
-  flex-shrink: 0; 
-  width: 38px;
-  height: 38px;
 }
-.calendar-btn img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
+.clear-range-btn:hover {
+  background: #ffdada;
+  color: #c50c0c;
 }
-.calendar-hidden-input { position: absolute; opacity: 0; pointer-events: none; }
-.date-filter { position: relative; display: flex; align-items: center; gap: 6px; }
-.date-range-box { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid #000; border-radius: 6px; background: #f1f1f1; font-size: 13px; color: #000000; }
-.clear-btn { background: transparent; border: none; font-weight: bold; cursor: pointer; font-size: 14px; line-height: 1; color: #c50c0c; padding: 0; }
+.calendar-hidden-input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  border: none;
+}
 .page-message, .panel-message { margin-top: 12px; font-size: 13px; }
 .error { color: #a32900; }
 .success { color: #1f7a1f; }

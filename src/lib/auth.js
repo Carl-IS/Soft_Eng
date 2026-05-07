@@ -7,9 +7,7 @@ function notifyAuthChange() {
 export function getAuthSession() {
   const raw = localStorage.getItem(AUTH_STORAGE_KEY);
 
-  if (!raw) {
-    return null;
-  }
+  if (!raw) return null;
 
   try {
     return JSON.parse(raw);
@@ -38,5 +36,6 @@ export function getCurrentUser() {
 }
 
 export function isAuthenticated() {
-  return Boolean(getAuthToken());
+  const session = getAuthSession();
+  return !!(session?.token && session?.user);
 }

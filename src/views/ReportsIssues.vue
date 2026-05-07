@@ -258,7 +258,8 @@ onMounted(() => {
 <style scoped>
 .page { padding: 24px; background: #f5f6f8; min-height: 100vh; }
 .card { background: #fff; border-radius: 10px; padding: 20px; color: #000; }
-.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 25px; }
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 25px; color: #000; }
+.page-header h2 { font-size: inherit; font-weight: 700; margin: 0; }
 .controls { display: flex; justify-content: space-between; margin-bottom: 12px; }
 .controls input { background: #ffffff; color: #000000; padding: 8px 12px; border-radius: 4px; border: 1px solid #000; width: 240px; }
 .page-message { margin-bottom: 12px; font-size: 13px; }

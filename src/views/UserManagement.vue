@@ -1,6 +1,8 @@
 <template>
   <div class="page">
-    <h1 class="page-title">User Management</h1>
+    <div class="page-header">
+      <h2>User Management</h2>
+    </div>
 
     <p v-if="pageError" class="page-message error">{{ pageError }}</p>
 
@@ -379,15 +381,24 @@ onMounted(() => {
 
 <style scoped>
 .page {
-  padding: 32px;
-  background: #fff;
+  padding: 24px;
+  background: #f5f6f8;
   min-height: 100vh;
 }
 
-.page-title {
-  font-size: 32px;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 24px;
   color: #000;
+  font-size: 25px;
+}
+
+.page-header h2 {
+  font-size: inherit;
+  font-weight: 700;
+  margin: 0;
 }
 
 .page-message {

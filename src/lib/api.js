@@ -50,7 +50,7 @@ export async function apiJsonRequest(path, options = {}) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
-  return parseResponse(response);
+  return await parseResponse(response);
 }
 
 export async function apiRequest(path, options = {}) {
