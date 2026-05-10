@@ -1,6 +1,10 @@
 <template>
   <div class="forgot-page">
     <form class="forgot-card" @submit.prevent="handleResetPassword">
+      <button type="button" class="cancel-btn" aria-label="Cancel password reset" @click="router.push('/login')">
+        x
+      </button>
+
       <img src="../assets/logo1.png" alt="Logo" class="logo" />
 
       <h2>Reset Password</h2>
@@ -123,11 +127,29 @@ async function handleResetPassword() {
 }
 
 .forgot-card {
+  position: relative;
   background: #e5e5e5;
   width: 380px;
   padding: 30px 25px;
   border-radius: 8px;
   text-align: center;
+}
+
+.cancel-btn {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  border: none;
+  background: transparent;
+  color: #000;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px;
+}
+
+.cancel-btn:hover {
+  opacity: 0.65;
 }
 
 .logo {

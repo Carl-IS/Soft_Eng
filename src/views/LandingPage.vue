@@ -10,7 +10,7 @@
 
     <main class="content">
       <h1>Welcome to PinPoint</h1>
-      <p>Inventory Tracking System</p>
+      <p>Parcel Tracking System</p>
 
       <div class="buttons">
       <button class="btn login" @click="goLogin">Login</button>

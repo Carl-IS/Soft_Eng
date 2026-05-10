@@ -2,7 +2,7 @@
   <div class="page">
     <div class="card">
       <div class="page-header">
-        <h2>Order Records</h2>
+        <h2>Parcel Records</h2>
         <div class="header-actions">
           <button class="btn primary" @click="openAddParcelModal">+ Add Parcel</button>
           <button class="btn" :disabled="!selectedParcel || parcelsLoading" @click="openEdit">Edit</button>
@@ -10,7 +10,9 @@
       </div>
 
       <div class="controls">
-        <input type="text" placeholder="Search Tracking Number" v-model="search" />
+        <div class="search-box">
+          <input type="text" placeholder="Search Tracking Number" v-model="search" />
+        </div>
 
         <div class="controls-right">
           <div class="date-range-filter" ref="dateFilterContainer">
@@ -46,6 +48,7 @@
             type="text"
             class="scan-input"
             placeholder="Scan or enter tracking number"
+            @focus="scanTracking = ''"
             @keydown.enter.prevent="submitScan"
           />
         </div>
@@ -112,7 +115,15 @@
 
         <div class="form-group">
           <label>Tracking Number</label>
-          <input v-model="addForm.tracking" placeholder="Enter tracking number" type="text" :disabled="!addForm.manualInput" />
+          <input
+            ref="addTrackingInput"
+            v-model="addForm.tracking"
+            :placeholder="addForm.manualInput ? 'Enter tracking number' : 'Scan tracking number'"
+            type="text"
+            :readonly="!addForm.manualInput"
+            @keydown="handleAddTrackingKeydown"
+            @paste="handleAddTrackingPaste"
+          />
         </div>
 
         <div class="form-group checkbox-row">
@@ -138,7 +149,7 @@
         <p v-if="addError" class="panel-message error">{{ addError }}</p>
 
         <div class="form-actions">
-          <button class="btn primary" @click="submitAddParcel" :disabled="savingAddParcel">{{ savingAddParcel ? 'Saving...' : 'Add Parcel' }}</button>
+          <button class="btn primary" @click="submitAddParcel" :disabled="!canSubmitAddParcel">{{ savingAddParcel ? 'Saving...' : 'Add Parcel' }}</button>
         </div>
       </div>
     </div>
@@ -146,7 +157,7 @@
     <div v-if="showEditModal" class="modal-backdrop" @click.self="closeEdit">
       <div class="modal">
         <button class="modal-close" @click="closeEdit">x</button>
-        <h3>Edit Order</h3>
+        <h3>Edit Parcel</h3>
 
         <div class="form-group">
           <label>Tracking Number</label>
@@ -225,7 +236,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import flatpickr from 'flatpickr'
 import 'flatpickr/dist/flatpickr.css'
 import { apiJsonRequest, apiRequest, downloadFile } from '../lib/api'
@@ -256,6 +267,7 @@ const scanningParcel = ref(false)
 const scanFeedback = ref('')
 const scanFeedbackType = ref('success')
 const scanInput = ref(null)
+const addTrackingInput = ref(null)
 
 const meta = ref({ page: 1, pageSize, total: 0, totalPages: 1 })
 const calendarInput = ref(null)
@@ -263,8 +275,10 @@ const dateFilterContainer = ref(null)
 const dateRange = ref([])
 let calendarInstance = null
 let filterTimer = null
+let addScanBuffer = ''
+let addScanLastKeyAt = 0
 
-const addForm = ref({ tracking: '', manualInput: true, platform: '', status: '' })
+const addForm = ref({ tracking: '', manualInput: false, platform: '', status: '' })
 const editForm = ref({ id: '', trackingNumber: '', platform: '', status: '' })
 const reportForm = ref({ remarks: '' })
 
@@ -272,6 +286,12 @@ const filterStatus = ref({ Pending: false, Outbound: false, Cancelled: false, Re
 const filterPlatform = ref({ 'J&T': false, Shopee: false, NinjaVan: false, Lazada: false })
 
 const selectedParcel = computed(() => parcels.value.find(parcel => parcel.id === selectedParcelId.value) ?? null)
+const canSubmitAddParcel = computed(() => (
+  !savingAddParcel.value &&
+  addForm.value.tracking.trim() &&
+  addForm.value.platform &&
+  addForm.value.status
+))
 
 const visiblePages = computed(() => {
   const pages = []
@@ -412,6 +432,7 @@ async function submitScan() {
   } catch (error) {
     scanFeedbackType.value = 'error'
     scanFeedback.value = error.message
+    scanTracking.value = ''
     scanInput.value?.focus()
   } finally {
     scanningParcel.value = false
@@ -420,23 +441,73 @@ async function submitScan() {
 
 function openAddParcelModal() {
   addError.value = ''
-  addForm.value = { tracking: '', manualInput: true, platform: '', status: '' }
+  addForm.value = { tracking: '', manualInput: false, platform: '', status: '' }
   showAddParcelModal.value = true
+  nextTick(() => addTrackingInput.value?.focus())
 }
 
 function closeAddParcelModal() {
   showAddParcelModal.value = false
 }
 
+function resetAddScanBuffer() {
+  addScanBuffer = ''
+  addScanLastKeyAt = 0
+}
+
+function handleAddTrackingKeydown(event) {
+  if (addForm.value.manualInput) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      submitAddParcel()
+    }
+    return
+  }
+
+  event.preventDefault()
+
+  if (event.key === 'Enter') {
+    addForm.value.tracking = addScanBuffer.trim()
+    resetAddScanBuffer()
+    return
+  }
+
+  if (event.key.length !== 1) return
+
+  const now = Date.now()
+  if (now - addScanLastKeyAt > 80) {
+    addScanBuffer = ''
+  }
+
+  addScanBuffer += event.key
+  addScanLastKeyAt = now
+}
+
+function handleAddTrackingPaste(event) {
+  if (addForm.value.manualInput) return
+
+  event.preventDefault()
+  addForm.value.tracking = event.clipboardData?.getData('text')?.trim() ?? ''
+  resetAddScanBuffer()
+}
+
 async function submitAddParcel() {
   addError.value = ''
+
+  const trackingNumber = addForm.value.tracking.trim()
+
+  if (!trackingNumber || !addForm.value.platform || !addForm.value.status) {
+    addError.value = 'Please complete all parcel details.'
+    return
+  }
+
   savingAddParcel.value = true
 
   try {
     await apiRequest('/parcels', {
       method: 'POST',
       body: {
-        trackingNumber: addForm.value.tracking,
+        trackingNumber,
         platform: addForm.value.platform,
         status: addForm.value.status,
       },
@@ -526,7 +597,7 @@ async function downloadCSV() {
   try {
     await downloadFile('/parcels/export.csv', {
       params: buildParcelParams(),
-      filename: 'order-records.csv',
+      filename: 'parcel-records.csv',
     })
   } catch (error) {
     alert(error.message)
@@ -539,6 +610,15 @@ watch([search, dateRange, filterStatus, filterPlatform], () => {
   clearTimeout(filterTimer)
   filterTimer = setTimeout(() => loadParcels(1), 250)
 }, { deep: true })
+
+watch(() => addForm.value.manualInput, () => {
+  resetAddScanBuffer()
+  addForm.value.tracking = ''
+
+  if (showAddParcelModal.value) {
+    nextTick(() => addTrackingInput.value?.focus())
+  }
+})
 
 onMounted(() => {
   calendarInstance = flatpickr(calendarInput.value, {
@@ -564,7 +644,35 @@ onMounted(() => {
 .header-actions { display: flex; gap: 12px; }
 .controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .controls-right { display: flex; align-items: center; gap: 8px; }
-.controls input { background: #ffffff; color: #000000; padding: 8px 12px; border-radius: 4px; border: 1px solid #000; width: 240px; }
+.search-box {
+  position: relative;
+  width: 240px;
+}
+.search-box::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 1.8px solid #0a1633;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.search-box::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  width: 6px;
+  height: 1.8px;
+  background: #0a1633;
+  transform: translateY(5px) rotate(45deg);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.controls input { background: #ffffff; color: #000000; padding: 8px 12px 8px 34px; border-radius: 4px; border: 1px solid #000; width: 100%; }
 .date-range-filter {
   display: flex;
   align-items: center;

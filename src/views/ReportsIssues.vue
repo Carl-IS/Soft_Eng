@@ -3,12 +3,36 @@
     <div class="card">
       <div class="page-header">
         <h2>Reports / Issues</h2>
-        <button class="btn" :disabled="!selectedIssue || loading" @click="openEdit">Edit</button>
+        <div class="header-actions">
+          <button class="btn" :disabled="!selectedIssue || loading" @click="openEdit">Edit</button>
+        </div>
       </div>
 
       <div class="controls">
-        <input type="text" placeholder="Search Tracking Number" v-model="search" />
-        <button class="btn filter" @click="openFilter">Filter</button>
+        <div class="search-box">
+          <input type="text" placeholder="Search Tracking Number" v-model="search" />
+        </div>
+
+        <div class="controls-right">
+          <div class="date-range-filter" ref="dateFilterContainer">
+            <span class="filter-label">From</span>
+            <div class="date-input-box" @click="openCalendar">
+              <span>{{ startDateText }}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+
+            <span class="filter-label">To</span>
+            <div class="date-input-box" @click="openCalendar">
+              <span>{{ endDateText }}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+
+            <button v-if="dateRange.length" class="clear-range-btn" @click.stop="clearDateFilter">X</button>
+            <input ref="calendarInput" type="text" class="calendar-hidden-input" />
+          </div>
+
+          <button class="btn filter" @click="openFilter">Filter</button>
+        </div>
       </div>
 
       <p v-if="pageError" class="page-message error">{{ pageError }}</p>
@@ -111,6 +135,8 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import flatpickr from 'flatpickr'
+import 'flatpickr/dist/flatpickr.css'
 import { apiJsonRequest, apiRequest } from '../lib/api'
 
 const search = ref('')
@@ -125,11 +151,25 @@ const issues = ref([])
 const pageSize = 15
 const maxVisiblePages = 3
 const meta = ref({ page: 1, pageSize, total: 0, totalPages: 1 })
+const calendarInput = ref(null)
+const dateFilterContainer = ref(null)
+const dateRange = ref([])
 let filterTimer = null
+let calendarInstance = null
 
 const filterStatus = ref({ Resolved: false, Unresolved: false })
 const selectedIssue = computed(() => issues.value.find(issue => issue.id === selectedIssueId.value) ?? null)
 const editForm = ref({ id: '', trackingNumber: '', remarks: '', status: 'Unresolved' })
+
+const startDateText = computed(() => {
+  if (!dateRange.value[0]) return 'Select Date'
+  return dateRange.value[0].toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+})
+
+const endDateText = computed(() => {
+  if (!dateRange.value[1]) return 'Select Date'
+  return dateRange.value[1].toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+})
 
 const visiblePages = computed(() => {
   const pages = []
@@ -157,6 +197,8 @@ function buildReportParams(page = meta.value.page) {
     pageSize,
     search: search.value.trim() || undefined,
     status: activeStatuses.length ? activeStatuses.join(',') : undefined,
+    dateFrom: dateRange.value[0] ? dateRange.value[0].toISOString().slice(0, 10) : undefined,
+    dateTo: dateRange.value[1] ? dateRange.value[1].toISOString().slice(0, 10) : undefined,
   }
 }
 
@@ -245,12 +287,31 @@ function clearFilter() {
   filterStatus.value.Unresolved = false
 }
 
-watch([search, filterStatus], () => {
+function openCalendar() {
+  calendarInstance?.open()
+}
+
+function clearDateFilter() {
+  dateRange.value = []
+  calendarInstance?.clear()
+}
+
+watch([search, filterStatus, dateRange], () => {
   clearTimeout(filterTimer)
   filterTimer = setTimeout(() => loadReports(1), 250)
 }, { deep: true })
 
 onMounted(() => {
+  calendarInstance = flatpickr(calendarInput.value, {
+    mode: 'range',
+    dateFormat: 'Y-m-d',
+    clickOpens: false,
+    positionElement: dateFilterContainer.value,
+    position: 'auto',
+    onChange(selectedDates) {
+      dateRange.value = [...selectedDates]
+    },
+  })
   loadReports(1)
 })
 </script>
@@ -260,25 +321,128 @@ onMounted(() => {
 .card { background: #fff; border-radius: 10px; padding: 20px; color: #000; }
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 25px; color: #000; }
 .page-header h2 { font-size: inherit; font-weight: 700; margin: 0; }
-.controls { display: flex; justify-content: space-between; margin-bottom: 12px; }
-.controls input { background: #ffffff; color: #000000; padding: 8px 12px; border-radius: 4px; border: 1px solid #000; width: 240px; }
+.header-actions { display: flex; gap: 12px; }
+.controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.controls-right { display: flex; align-items: center; gap: 8px; }
+.search-box {
+  position: relative;
+  width: 240px;
+}
+.search-box::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 1.8px solid #0a1633;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.search-box::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  width: 6px;
+  height: 1.8px;
+  background: #0a1633;
+  transform: translateY(5px) rotate(45deg);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.controls input { background: #ffffff; color: #000000; padding: 8px 12px 8px 34px; border-radius: 4px; border: 1px solid #000; width: 100%; }
+.date-range-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+.filter-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+.date-input-box {
+  background: #ffffff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  min-width: 180px;
+  justify-content: space-between;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  transition: border-color 0.2s;
+}
+.date-input-box:hover {
+  border-color: #ff6b00;
+}
+.date-input-box span {
+  font-size: 13px;
+  color: #555;
+}
+.date-input-box svg {
+  color: #888;
+}
+.clear-range-btn {
+  background: #eee;
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 11px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.clear-range-btn:hover {
+  background: #ffdada;
+  color: #c50c0c;
+}
+.calendar-hidden-input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  border: none;
+}
 .page-message { margin-bottom: 12px; font-size: 13px; }
 .page-message.error { color: #a32900; }
 .table-state { text-align: center; color: #666; }
-table { width: 100%; border-collapse: collapse; table-layout: auto; }
-th, td { padding: 12px; border-bottom: 1px solid #eaeaea; text-align: center; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+th, td { padding: 12px 20px; border-bottom: 1px solid #ccc; text-align: center; color: #000; }
+th { font-weight: 600; color: #444; }
+th:first-child,
+td:first-child { width: 48px; padding-left: 8px; padding-right: 8px; }
+th:nth-child(2),
+td:nth-child(2) { width: 22%; }
+th:nth-child(3),
+td:nth-child(3) { width: 18%; }
+th:nth-child(4),
+td:nth-child(4) { width: 42%; }
+th:nth-child(5),
+td:nth-child(5) { width: 18%; }
 .remarks { text-align: left; white-space: normal; word-break: break-word; }
 .status { padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 500; }
 .status.resolved { background: #5fbf8f; color: #fff; }
 .status.unresolved { background: #c0392b; color: #fff; }
 tr.selected td { background: #e6e6e6; }
-.btn { padding: 8px 14px; border: 1px solid #000; border-radius: 6px; background: #fff; cursor: pointer; color: #000; }
+.btn { padding: 8px 14px; border: 1px solid #000; border-radius: 6px; background: #fff; cursor: pointer; color: #000; font-size: 15px; }
 .btn.primary { background: #888b8e; color: #fff; }
+.btn.filter { background: #ffffff; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .modal-backdrop, .filter-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(4px); z-index: 999; color: #000; }
 .modal { background: #fff; padding: 30px; width: 345px; border-radius: 8px; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #000; border: 2px solid #000; }
 .modal-close { position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 22px; cursor: pointer; color: #000 !important; }
-.filter-popup { position: absolute; top: 180px; right: 80px; background: #fff; border: 1px solid #000; padding: 16px; width: 280px; border-radius: 8px; }
+.filter-popup { position: absolute; top: 240px; right: 80px; background: #fff; border: 1px solid #000; padding: 16px; width: 280px; border-radius: 8px; }
 .filter-group { display: flex; flex-direction: row; justify-content: center; gap: 40px; font-size: 13px; align-items: center; }
 .filter-actions { display: flex; justify-content: center; gap: 18px; margin-top: 20px; }
 .filter-actions .btn { padding: 6px 14px; font-size: 13px; }

@@ -38,12 +38,20 @@ function applyReportFilters(query, filters) {
     query = query.in('status', filters.statuses);
   }
 
+  if (filters.dateFrom) {
+    query = query.gte('reported_at', `${filters.dateFrom}T00:00:00`);
+  }
+
+  if (filters.dateTo) {
+    query = query.lte('reported_at', `${filters.dateTo}T23:59:59`);
+  }
+
   return query;
 }
 
-export async function listReports({ search, statuses, page, pageSize }) {
+export async function listReports({ search, statuses, dateFrom, dateTo, page, pageSize }) {
   let query = supabase.from('parcel_reports').select(REPORT_COLUMNS, { count: 'exact' }).order('reported_at', { ascending: false });
-  query = applyReportFilters(query, { search, statuses });
+  query = applyReportFilters(query, { search, statuses, dateFrom, dateTo });
 
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;

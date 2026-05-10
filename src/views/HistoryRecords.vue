@@ -9,7 +9,9 @@
       </div>
 
       <div class="controls">
-        <input type="text" placeholder="Search Tracking Number" v-model="search" />
+        <div class="search-box">
+          <input type="text" placeholder="Search Tracking Number" v-model="search" />
+        </div>
 
         <div class="controls-right">
           <div class="date-range-filter" ref="dateFilterContainer">
@@ -213,7 +215,35 @@ onMounted(() => {
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 25px; color: #000; }
 .page-header h2 { font-size: inherit; font-weight: 700; margin: 0; }
 .controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
-.controls input { width: 240px; padding: 8px 12px; border: 1px solid #000; border-radius: 4px; color: #000; background: white; }
+.search-box {
+  position: relative;
+  width: 240px;
+}
+.search-box::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: 1.8px solid #0a1633;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.search-box::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  width: 6px;
+  height: 1.8px;
+  background: #0a1633;
+  transform: translateY(5px) rotate(45deg);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.controls input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid #000; border-radius: 4px; color: #000; background: white; }
 .controls-right { display: flex; align-items: center; gap: 8px; }
 .date-range-filter {
   display: flex;

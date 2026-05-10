@@ -3,7 +3,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { createReport, listReports, updateReport } from '../services/reports.service.js';
 import { REPORT_STATUSES } from '../utils/constants.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { optionalEnum, optionalString, parseCsvFilter, parsePagination, requireEnum, requireString } from '../utils/validation.js';
+import { optionalDateOnly, optionalEnum, optionalString, parseCsvFilter, parsePagination, requireEnum, requireString } from '../utils/validation.js';
 
 const router = Router();
 
@@ -14,8 +14,10 @@ router.get(
   asyncHandler(async (req, res) => {
     const search = req.query.search ? requireString(req.query.search, 'search', { max: 64 }) : undefined;
     const statuses = parseCsvFilter(req.query.status, REPORT_STATUSES, 'status');
+    const dateFrom = req.query.dateFrom ? optionalDateOnly(req.query.dateFrom, 'dateFrom') : undefined;
+    const dateTo = req.query.dateTo ? optionalDateOnly(req.query.dateTo, 'dateTo') : undefined;
     const { page, pageSize } = parsePagination(req.query);
-    const result = await listReports({ search, statuses, page, pageSize });
+    const result = await listReports({ search, statuses, dateFrom, dateTo, page, pageSize });
     res.json(result);
   }),
 );

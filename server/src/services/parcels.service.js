@@ -7,19 +7,6 @@ import { normalizeTrackingNumber } from '../utils/validation.js';
 
 const PARCEL_COLUMNS = 'id,tracking_number,platform,status,date_added,outbound_date,created_at,updated_at';
 
-const SCAN_STATUS_FLOW = ['Pending', 'Outbound', 'Cancelled', 'Returned', 'Double Waybill'];
-
-function getNextScannedStatus(currentStatus) {
-  const currentIndex = SCAN_STATUS_FLOW.indexOf(currentStatus);
-
-  if (currentIndex === -1) {
-    throw new HttpError(400, `Parcel status "${currentStatus}" is not part of the scan cycle.`);
-  }
-
-  const nextIndex = (currentIndex + 1) % SCAN_STATUS_FLOW.length;
-  return SCAN_STATUS_FLOW[nextIndex];
-}
-
 function mapParcel(row) {
   if (!row) {
     return null;
@@ -233,7 +220,12 @@ export async function scanParcelByTrackingNumber({ trackingNumber, actor }) {
     throw new HttpError(404, 'Parcel not found for this tracking number.');
   }
 
-  const nextStatus = getNextScannedStatus(before.status);
+  const nextStatus = 'Outbound';
+
+  if (before.status === nextStatus) {
+    throw new HttpError(400, 'Parcel is already outbound.');
+  }
+
   const updatePayload = {
     status: nextStatus,
     updated_by: actor.id,

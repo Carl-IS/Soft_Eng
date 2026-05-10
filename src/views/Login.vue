@@ -6,23 +6,29 @@
       <h2>Login</h2>
       <p class="subtitle">View your growth and connect!</p>
 
-      <input
-        type="text"
-        placeholder="Enter your user id"
-        v-model="userId"
-        autocomplete="username"
-      />
-
-      <div class="password-wrapper">
+      <div class="form-group">
+        <label>User ID</label>
         <input
-          :type="showPassword ? 'text' : 'password'"
-          placeholder="Enter your password"
-          v-model="password"
-          autocomplete="current-password"
+          type="text"
+          placeholder="Enter your user ID"
+          v-model="userId"
+          autocomplete="username"
         />
-        <button type="button" class="toggle" @click="showPassword = !showPassword">
-          {{ showPassword ? 'Hide' : 'Show' }}
-        </button>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <div class="password-wrapper">
+          <input
+            :type="showPassword ? 'text' : 'password'"
+            placeholder="Enter your password"
+            v-model="password"
+            autocomplete="current-password"
+          />
+          <button type="button" class="toggle" @click="showPassword = !showPassword">
+            {{ showPassword ? 'Hide' : 'Show' }}
+          </button>
+        </div>
       </div>
 
       <router-link to="/forgot-password" class="forgot">
@@ -122,23 +128,22 @@ h2 {
 input {
   width: 100%;
   padding: 12px;
-  margin-bottom: 15px;
   border-radius: 6px;
-  border: 1px solid #ccc;
-  color: #000000;
+  border: 1px solid #bbb;
+  background-color: #f4f7f8;
+  color: #333;
   outline: none;
-  background-color: #ffffff;
 }
 
 input::placeholder {
-  color: #000000;
+  color: #6c757d;
 }
 
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #5f5f5f inset !important;
-  -webkit-text-fill-color: #ffffff !important;
+  -webkit-box-shadow: 0 0 0 1000px #f4f7f8 inset !important;
+  -webkit-text-fill-color: #333 !important;
 }
 
 .password-wrapper {
@@ -148,13 +153,31 @@ input:-webkit-autofill:focus {
 .toggle {
   position: absolute;
   right: 12px;
-  top: 33%;
+  top: 50%;
   transform: translateY(-50%);
   cursor: pointer;
+  opacity: 0.7;
   color: #000000;
   background: none;
   border: none;
   font-size: 12px;
+}
+
+.toggle:hover {
+  opacity: 1;
+}
+
+.form-group {
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #000;
+  margin-bottom: 6px;
 }
 
 .forgot {

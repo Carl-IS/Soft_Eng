@@ -46,7 +46,7 @@ router.get(
     );
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="order-records.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="parcel-records.csv"');
     res.send(csv);
   }),
 );

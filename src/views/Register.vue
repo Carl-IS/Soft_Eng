@@ -72,6 +72,10 @@
 
       <p v-if="errorMessage" class="form-message error">{{ errorMessage }}</p>
 
+      <router-link to="/login" class="login-link">
+        Already have an account?
+      </router-link>
+
       <button class="register-btn" type="submit" :disabled="isSubmitting">
         {{ isSubmitting ? 'Creating Account...' : 'Register' }}
       </button>
@@ -245,5 +249,14 @@ label {
 
 .form-message.error {
   color: #a32900;
+}
+
+.login-link {
+  font-size: 13px;
+  color: #0334a5;
+  text-decoration: underline;
+  display: block;
+  margin-bottom: 16px;
+  text-align: center;
 }
 </style>

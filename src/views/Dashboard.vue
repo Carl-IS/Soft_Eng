@@ -8,7 +8,7 @@
             <img src="../assets/logo1.png" alt="Avatar" class="avatar-img" />
           </div>
           <div class="profile-info" v-if="!isSidebarCollapsed">
-            <p class="profile-role">ADMIN</p>
+            <p class="profile-role">{{ roleLabel }}</p>
             <h3 class="profile-name">{{ currentUser?.fullName || 'Developer Mode' }}</h3>
           </div>
         </div>
@@ -41,7 +41,7 @@
           <div class="nav-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
           </div>
-          <span class="nav-label" v-if="!isSidebarCollapsed">Order Records</span>
+          <span class="nav-label" v-if="!isSidebarCollapsed">Parcel Records</span>
         </router-link>
 
         <router-link to="/dashboard/history-records" class="nav-item" active-class="active">
@@ -60,7 +60,7 @@
           <span class="nav-label" v-if="!isSidebarCollapsed">Reports / Issues</span>
         </router-link>
 
-        <router-link to="/dashboard/user-management" class="nav-item" active-class="active">
+        <router-link v-if="isAdmin" to="/dashboard/user-management" class="nav-item" active-class="active">
           <div class="nav-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
           </div>
@@ -79,16 +79,30 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import TopNavbar from "../components/TopNavbar.vue";
 import { getCurrentUser } from "../lib/auth";
 
 const isSidebarCollapsed = ref(false);
 const currentUser = ref(getCurrentUser());
+const roleLabel = computed(() => currentUser.value?.role?.toUpperCase() ?? 'ACCOUNT');
+const isAdmin = computed(() => currentUser.value?.role === 'admin');
+
+function syncCurrentUser() {
+  currentUser.value = getCurrentUser();
+}
 
 function toggleSidebar() {
   isSidebarCollapsed.value = !isSidebarCollapsed.value;
 }
+
+onMounted(() => {
+  window.addEventListener('auth-session-changed', syncCurrentUser);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('auth-session-changed', syncCurrentUser);
+});
 </script>
 
 <style scoped>
