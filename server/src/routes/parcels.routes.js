@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { createParcel, getParcelsForExport, updateParcel, listParcels, scanParcelByTrackingNumber } from '../services/parcels.service.js';
+import { createParcel, deleteParcel, getParcelsForExport, updateParcel, listParcels, scanParcelByTrackingNumber } from '../services/parcels.service.js';
 import { PARCEL_PLATFORMS, PARCEL_STATUSES } from '../utils/constants.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { buildCsv } from '../utils/csv.js';
@@ -87,6 +87,14 @@ router.patch(
       actor: req.user,
     });
 
+    res.json({ data: parcel });
+  }),
+);
+
+router.delete(
+  '/:id',
+  asyncHandler(async (req, res) => {
+    const parcel = await deleteParcel({ id: req.params.id, actor: req.user });
     res.json({ data: parcel });
   }),
 );

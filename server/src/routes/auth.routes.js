@@ -135,6 +135,39 @@ router.post(
   }),
 );
 
+router.post(
+  '/change-password',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const currentPassword = requireString(req.body.currentPassword, 'currentPassword', { min: 8, max: 72 });
+    const newPassword = requirePassword(req.body.newPassword, 'newPassword');
+    const confirmPassword = requirePassword(req.body.confirmPassword, 'confirmPassword');
+    const user = await getUserByUserId(req.user.userId, { includePasswordHash: true });
+
+    if (newPassword !== confirmPassword) {
+      throw new HttpError(400, 'Passwords do not match.');
+    }
+
+    if (!user || !verifySecret(currentPassword, user.passwordHash)) {
+      throw new HttpError(400, 'Current password is incorrect.');
+    }
+
+    const updatedUser = await updatePasswordByUserId(req.user.userId, hashSecret(newPassword));
+
+    await createActivityLog({
+      category: 'auth',
+      action: `Password changed for ${updatedUser.userId}.`,
+      actor: updatedUser,
+    });
+
+    res.json({
+      data: {
+        message: 'Password updated successfully.',
+      },
+    });
+  }),
+);
+
 router.get(
   '/me',
   requireAuth,

@@ -26,7 +26,8 @@
         <div v-if="showMenu" class="admin-menu">
           <p class="menu-name">{{ fullName }}</p>
           <p class="menu-role">{{ roleLabel }}</p>
-          <button class="menu-item" @click="handleLogout">Logout</button>
+          <button class="menu-item change-password" @click="handleChangePassword">Change Password</button>
+          <button class="menu-item sign-out" @click="handleLogout">Log out</button>
         </div>
       </div>
     </div>
@@ -54,6 +55,11 @@ function toggleMenu() {
   showMenu.value = !showMenu.value;
 }
 
+async function handleChangePassword() {
+  showMenu.value = false;
+  await router.push('/change-password');
+}
+
 async function handleLogout() {
   clearAuthSession();
   showMenu.value = false;
@@ -75,7 +81,7 @@ onUnmounted(() => {
   background: #ffffff;
   display: flex;
   align-items: center;
-  padding: 0 24px;
+  padding: 0 32px;
   box-shadow: none;
   position: relative;
   top: 0;
@@ -120,6 +126,7 @@ onUnmounted(() => {
 
 .profile-container {
   position: relative;
+  padding: 7px;
 }
 
 .admin-btn {
@@ -164,8 +171,8 @@ onUnmounted(() => {
 
 .admin-menu {
   position: absolute;
-  top: 48px;
-  right: 0;
+  top: 58px;
+  right: 7px;
   width: 220px;
   background: #fff;
   border-radius: 8px;
@@ -193,11 +200,22 @@ onUnmounted(() => {
   border: 1px solid #000;
   background: #fff;
   color: #000;
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
   cursor: pointer;
   position: relative;
   z-index: 1;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.menu-item.change-password {
+  color: #0057b8;
+}
+
+.menu-item.sign-out {
+  color: #d00000;
 }
 </style>
 

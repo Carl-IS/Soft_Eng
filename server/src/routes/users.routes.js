@@ -21,6 +21,14 @@ const router = Router();
 function buildUserUpdateMessage(before, after) {
   const changes = [];
 
+  if (before.firstName !== after.firstName) {
+    changes.push(`first name changed from ${before.firstName} to ${after.firstName}`);
+  }
+
+  if (before.lastName !== after.lastName) {
+    changes.push(`last name changed from ${before.lastName} to ${after.lastName}`);
+  }
+
   if (before.role !== after.role) {
     changes.push(`role changed from ${before.role} to ${after.role}`);
   }
@@ -95,6 +103,8 @@ router.patch(
       throw new HttpError(404, 'User not found.');
     }
 
+    const firstName = optionalString(req.body.firstName, 'firstName', { max: 80 });
+    const lastName = optionalString(req.body.lastName, 'lastName', { max: 80 });
     const role = optionalEnum(req.body.role, 'role', USER_ROLES);
     const status = optionalEnum(req.body.status, 'status', USER_STATUSES);
     const reason = optionalString(req.body.reason, 'reason', { max: 255 });
@@ -122,7 +132,7 @@ router.patch(
       throw new HttpError(400, 'A reason is required when deactivating a user.');
     }
 
-    const updated = await updateUserRecord({ id: req.params.id, role, status, reason });
+    const updated = await updateUserRecord({ id: req.params.id, firstName, lastName, role, status, reason });
 
     await createActivityLog({
       category: 'user',

@@ -168,6 +168,8 @@ export async function updateParcel({ id, platform, status, outboundDate, outboun
     nextOutboundDate = outboundDate;
   } else if (nextStatus === 'Outbound' && !before.outboundDate) {
     nextOutboundDate = todayDateOnly();
+  } else if (nextStatus !== 'Outbound') {
+    nextOutboundDate = null;
   }
 
   const updatePayload = {};
@@ -210,6 +212,26 @@ export async function updateParcel({ id, platform, status, outboundDate, outboun
   });
 
   return after;
+}
+
+export async function deleteParcel({ id, actor }) {
+  const parcel = await getParcelById(id);
+
+  if (!parcel) {
+    throw new HttpError(404, 'Parcel not found.');
+  }
+
+  const { error } = await supabase.from('parcels').delete().eq('id', id);
+  throwIfSupabaseError(error);
+
+  await createActivityLog({
+    trackingNumber: parcel.trackingNumber,
+    action: `Parcel deleted from ${parcel.platform} with status ${parcel.status}.`,
+    category: 'parcel',
+    actor,
+  });
+
+  return parcel;
 }
 
 export async function scanParcelByTrackingNumber({ trackingNumber, actor }) {

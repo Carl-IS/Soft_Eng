@@ -221,7 +221,7 @@ export async function getUserStatusSummary() {
   };
 }
 
-export async function updateUserRecord({ id, role, status, reason }) {
+export async function updateUserRecord({ id, firstName, lastName, role, status, reason }) {
   const before = await getUserById(id);
 
   if (!before) {
@@ -229,6 +229,14 @@ export async function updateUserRecord({ id, role, status, reason }) {
   }
 
   const updatePayload = {};
+
+  if (firstName !== undefined && firstName !== before.firstName) {
+    updatePayload.first_name = firstName;
+  }
+
+  if (lastName !== undefined && lastName !== before.lastName) {
+    updatePayload.last_name = lastName;
+  }
 
   if (role !== undefined && role !== before.role) {
     updatePayload.role = role;

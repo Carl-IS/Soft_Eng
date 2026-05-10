@@ -16,6 +16,7 @@ const routes = [
   { path: '/login', component: Login, meta: { guestOnly: true } },
   { path: '/register', component: Register, meta: { guestOnly: true } },
   { path: '/forgot-password', component: ForgotPassword, meta: { guestOnly: true } },
+  { path: '/change-password', component: ForgotPassword, meta: { requiresAuth: true } },
   {
     path: '/dashboard',
     component: Dashboard,

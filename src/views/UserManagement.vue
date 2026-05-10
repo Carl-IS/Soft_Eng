@@ -146,6 +146,18 @@
         <h3>Edit User</h3>
         <p class="modal-subtitle">{{ editForm.fullName }} ({{ editForm.userId }})</p>
 
+        <div class="name-fields">
+          <div>
+            <label class="field-label">First Name</label>
+            <input v-model="editForm.firstName" class="field-input" />
+          </div>
+
+          <div>
+            <label class="field-label">Last Name</label>
+            <input v-model="editForm.lastName" class="field-input" />
+          </div>
+        </div>
+
         <label class="field-label">Role</label>
         <select v-model="editForm.role" class="field-input">
           <option value="admin">Admin</option>
@@ -257,8 +269,8 @@ async function loadUsers(page = meta.value.page) {
     meta.value = payload.meta ?? meta.value
     summary.value = payload.summary ?? summary.value
 
-    if (!selectedUserId.value || !users.value.some((user) => user.id === selectedUserId.value)) {
-      selectedUserId.value = users.value[0]?.id ?? null
+    if (selectedUserId.value && !users.value.some((user) => user.id === selectedUserId.value)) {
+      selectedUserId.value = null
     }
   } catch (error) {
     pageError.value = error.message
@@ -282,6 +294,8 @@ function openEditModal() {
   editForm.value = {
     id: selectedUser.value.id,
     userId: selectedUser.value.userId,
+    firstName: selectedUser.value.firstName,
+    lastName: selectedUser.value.lastName,
     fullName: selectedUser.value.fullName,
     role: selectedUser.value.role,
     status: selectedUser.value.status,
@@ -308,6 +322,8 @@ async function saveUserChanges() {
     const updatedUser = await apiRequest(`/users/${editForm.value.id}`, {
       method: 'PATCH',
       body: {
+        firstName: editForm.value.firstName.trim(),
+        lastName: editForm.value.lastName.trim(),
         role: editForm.value.role,
         status: editForm.value.status,
         reason: editForm.value.reason.trim() || undefined,
@@ -529,6 +545,11 @@ onMounted(() => {
   color: #111;
 }
 
+.field-input[readonly] {
+  color: #666;
+  background: #eeeeee;
+}
+
 .show-code {
   margin-top: 6px;
   display: flex;
@@ -689,7 +710,7 @@ onMounted(() => {
 }
 
 .modal {
-  width: 420px;
+  width: 460px;
   background: #fff;
   border-radius: 16px;
   padding: 24px;
@@ -712,6 +733,13 @@ onMounted(() => {
   margin: 14px 0 8px;
   font-size: 13px;
   font-weight: 600;
+  color: #111;
+}
+
+.name-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
 .textarea {
@@ -720,10 +748,27 @@ onMounted(() => {
 }
 
 .modal-actions {
-  margin-top: 18px;
+  margin-top: 22px;
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 12px;
+}
+
+.modal-actions .secondary-btn,
+.modal-actions .primary-btn {
+  min-width: 112px;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 10px 16px;
+  font-size: 16px;
+}
+
+.modal-actions .secondary-btn {
+  border-radius: 8px;
+}
+
+.modal-actions .primary-btn {
+  border-radius: 8px;
 }
 
 @media (max-width: 1100px) {

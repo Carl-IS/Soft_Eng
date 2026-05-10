@@ -117,12 +117,15 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { apiRequest } from '../lib/api'
 import flatpickr from 'flatpickr'
+import 'flatpickr/dist/flatpickr.css'
 
 const router = useRouter()
 const loading = ref(false)
 const errorMessage = ref('')
 const monthInput = ref(null)
-const currentMonth = ref(new Date().toISOString().slice(0, 7))
+const selectedDate = ref(toDateValue(new Date()))
+const currentMonth = ref(selectedDate.value.slice(0, 7))
+const currentMonthLimit = toMonthValue(new Date())
 const summary = ref({
   month: currentMonth.value,
   monthLabel: '-',
@@ -184,6 +187,34 @@ function historyType(action) {
   return 'info'
 }
 
+function toMonthValue(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  return `${year}-${month}`
+}
+
+function toDateValue(date) {
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${toMonthValue(date)}-${day}`
+}
+
+function syncDashboardDate(date, options = {}) {
+  selectedDate.value = toDateValue(date)
+  currentMonth.value = selectedDate.value.slice(0, 7)
+
+  if (options.updatePicker) {
+    calendarInstance?.setDate(selectedDate.value, false, 'Y-m-d')
+  }
+
+  loadSummary()
+}
+
+function syncVisibleCalendarMonth(instance) {
+  selectedDate.value = toDateValue(new Date(instance.currentYear, instance.currentMonth, 1))
+  currentMonth.value = selectedDate.value.slice(0, 7)
+  loadSummary()
+}
+
 async function loadSummary() {
   loading.value = true
   errorMessage.value = ''
@@ -198,10 +229,10 @@ async function loadSummary() {
 }
 
 function shiftMonth(offset) {
-  const [year, month] = currentMonth.value.split('-').map(Number)
-  const nextDate = new Date(Date.UTC(year, month - 1 + offset, 1))
-  currentMonth.value = nextDate.toISOString().slice(0, 7)
-  loadSummary()
+  const [year, month] = selectedDate.value.split('-').map(Number)
+  const target = new Date(year, month - 1 + offset, 1)
+  if (toMonthValue(target) > currentMonthLimit) return
+  syncDashboardDate(new Date(target.getFullYear(), target.getMonth(), 1), { updatePicker: true })
 }
 
 const goToPreviousMonth = () => shiftMonth(-1)
@@ -216,15 +247,30 @@ onMounted(() => {
   loadSummary()
   
   calendarInstance = flatpickr(monthInput.value, {
-    dateFormat: 'Y-m',
-    defaultDate: currentMonth.value,
+    dateFormat: 'Y-m-d',
+    defaultDate: selectedDate.value,
+    maxDate: new Date(),
+    monthSelectorType: 'dropdown',
     position: 'auto right',
     onChange(selectedDates) {
       if (selectedDates.length) {
-        currentMonth.value = selectedDates[0].toISOString().slice(0, 7)
-        loadSummary()
+        syncDashboardDate(selectedDates[0])
       }
-    }
+    },
+    onMonthChange(_selectedDates, _dateStr, instance) {
+      syncVisibleCalendarMonth(instance)
+    },
+    onYearChange(_selectedDates, _dateStr, instance) {
+      syncVisibleCalendarMonth(instance)
+    },
+    onReady(_selectedDates, _dateStr, instance) {
+      instance.calendarContainer.classList.add('dashboard-month-calendar')
+      instance.jumpToDate(selectedDate.value)
+      instance.setDate(selectedDate.value, false, 'Y-m-d')
+    },
+    onOpen(_selectedDates, _dateStr, instance) {
+      instance.jumpToDate(selectedDate.value)
+    },
   })
 })
 </script>
@@ -245,6 +291,16 @@ onMounted(() => {
 .calendar-wrapper { position: relative; }
 .calendar-btn { background: #fff; border: 1px solid #e2e8f0; padding: 8px; border-radius: 6px; cursor: pointer; color: #64748b; display: flex; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
 .hidden-month-input { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; right: 0; bottom: 0; }
+:global(.dashboard-month-calendar .flatpickr-day) {
+  pointer-events: none;
+  cursor: default;
+}
+:global(.dashboard-month-calendar .flatpickr-day.flatpickr-disabled) {
+  visibility: visible;
+  color: #c7c7c7;
+  opacity: 1;
+  pointer-events: none;
+}
 
 /* Stats Grid */
 .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }

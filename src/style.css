@@ -65,6 +65,108 @@ html, body, #app {
   padding: 0;
 }
 
+.flatpickr-calendar {
+  border: 1px solid #d7d7d7;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.flatpickr-calendar .pinpoint-range-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 12px 8px;
+  background: #ffffff;
+}
+
+.flatpickr-calendar .pinpoint-range-date {
+  min-height: 32px;
+  border: 1px solid #d0d0d0;
+  border-radius: 5px;
+  background: #f8f8f8;
+  color: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 500;
+  padding: 0 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.flatpickr-calendar .pinpoint-range-date.active {
+  border-color: #64748b;
+  box-shadow: inset 0 0 0 1px #64748b;
+}
+
+.flatpickr-calendar .flatpickr-months {
+  border-top: 1px solid #eeeeee;
+  position: relative;
+  padding-top: 8px;
+}
+
+.flatpickr-calendar .flatpickr-prev-month,
+.flatpickr-calendar .flatpickr-next-month {
+  top: 58px;
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  color: #111;
+  fill: #111;
+}
+
+.flatpickr-calendar .flatpickr-current-month {
+  padding-top: 6px;
+}
+
+.flatpickr-calendar .flatpickr-monthDropdown-months,
+.flatpickr-calendar .numInputWrapper {
+  border: 1px solid #d0d0d0;
+  border-radius: 5px;
+  background: #ffffff;
+}
+
+.flatpickr-calendar .flatpickr-monthDropdown-months {
+  height: 30px;
+  padding: 0 24px 0 8px;
+  color: #111111;
+  font-size: 14px;
+}
+
+.flatpickr-calendar .flatpickr-current-month input.cur-year {
+  height: 28px;
+  color: #111111;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.flatpickr-calendar .flatpickr-day.inRange,
+.flatpickr-calendar .flatpickr-day.prevMonthDay.inRange,
+.flatpickr-calendar .flatpickr-day.nextMonthDay.inRange {
+  background: #eeeeee;
+  border-color: #eeeeee;
+  box-shadow: none;
+  color: #111;
+}
+
+.flatpickr-calendar .flatpickr-day.selected,
+.flatpickr-calendar .flatpickr-day.startRange,
+.flatpickr-calendar .flatpickr-day.endRange {
+  background: #cc3300;
+  border-color: #cc3300;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.flatpickr-calendar .flatpickr-day:hover {
+  background: #fff0ed;
+  border-color: #fff0ed;
+}
+
 
 @media (prefers-color-scheme: light) {
   :root {
